@@ -1,13 +1,13 @@
-package com.agro.mart;
+package com.agromart.agromart;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class MartApplication {
+public class AgromartApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(MartApplication.class, args);
+		SpringApplication.run(AgromartApplication.class, args);
 	}
 
 }
