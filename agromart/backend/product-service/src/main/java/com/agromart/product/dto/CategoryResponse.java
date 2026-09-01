@@ -1,0 +1,21 @@
+package com.agromart.product.dto;
+
+import com.agromart.product.model.Category;
+
+import java.util.UUID;
+
+public record CategoryResponse(
+        UUID id,
+        String name,
+        String description,
+        boolean active
+) {
+    public static CategoryResponse from(Category category) {
+        return new CategoryResponse(
+                category.getId(),
+                category.getName(),
+                category.getDescription(),
+                category.isActive()
+        );
+    }
+}
