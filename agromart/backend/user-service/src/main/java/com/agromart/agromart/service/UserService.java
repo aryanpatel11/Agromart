@@ -1,13 +1,17 @@
 package com.agromart.agromart.service;
 
+import com.agromart.agromart.dto.AdminUserResponse;
 import com.agromart.agromart.dto.ProfileUpdateRequest;
+import com.agromart.agromart.dto.PublicUserResponse;
 import com.agromart.agromart.dto.UserResponse;
+import com.agromart.agromart.model.Role;
 import com.agromart.agromart.model.UserAccount;
 import com.agromart.agromart.repository.UserAccountRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -21,6 +25,46 @@ public class UserService {
 
     public UserResponse getMe(UUID userId) {
         return toResponse(find(userId));
+    }
+
+    public PublicUserResponse getPublicProfile(UUID userId) {
+        UserAccount u = find(userId);
+        if (!u.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        }
+        return new PublicUserResponse(
+                u.getId(), u.getName(), u.getPhone(), u.getSecondPhone(), u.getEmail(),
+                u.getAddress(), u.getVillageCity(), u.getTaluka(), u.getDistrict(), u.getState());
+    }
+
+    public List<AdminUserResponse> adminListUsers(Role role) {
+        List<UserAccount> users = role == null
+                ? repository.findAll()
+                : repository.findAll().stream().filter(u -> u.getRoles().contains(role)).toList();
+        return users.stream()
+                .sorted((a, b) -> {
+                    if (a.getCreatedAt() == null || b.getCreatedAt() == null) return 0;
+                    return b.getCreatedAt().compareTo(a.getCreatedAt());
+                })
+                .map(this::toAdminResponse)
+                .toList();
+    }
+
+    public AdminUserResponse adminSetEnabled(UUID userId, boolean enabled) {
+        UserAccount user = find(userId);
+        if (user.getRoles().contains(Role.ADMIN) && !enabled) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Admin accounts cannot be disabled");
+        }
+        user.setEnabled(enabled);
+        return toAdminResponse(repository.save(user));
+    }
+
+    private AdminUserResponse toAdminResponse(UserAccount u) {
+        return new AdminUserResponse(
+                u.getId(), u.getName(), u.getEmail(), u.getPhone(), u.getAddress(),
+                u.getVillageCity(), u.getTaluka(), u.getDistrict(), u.getState(),
+                java.util.Set.copyOf(u.getRoles()), java.util.Set.copyOf(u.getAuthProviders()),
+                u.isEnabled(), u.getCreatedAt());
     }
 
     public UserResponse updateMe(UUID userId, ProfileUpdateRequest request) {
