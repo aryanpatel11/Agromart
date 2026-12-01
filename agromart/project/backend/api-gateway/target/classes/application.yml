@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # Service ids below (user-service, product-service, chat-service,
+      # call-service) are matched case-insensitively against each service's
+      # spring.application.name as registered in Eureka.
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/auth/**,/api/users/**,/api/admin/**
+
+        - id: product-service
+          uri: lb://product-service
+          predicates:
+            - Path=/api/products/**,/api/categories/**
+
+        - id: chat-service-rest
+          uri: lb://chat-service
+          predicates:
+            - Path=/api/chat/**
+
+        # WebSocket (STOMP/SockJS) traffic needs the ws:// scheme so the
+        # gateway upgrades and proxies the connection instead of treating it
+        # as a plain HTTP call.
+        - id: chat-service-ws
+          uri: lb:ws://chat-service
+          predicates:
+            - Path=/ws/**
+
+        - id: call-service
+          uri: lb://call-service
+          predicates:
+            - Path=/api/v1/calls/**
+
+# NOTE ON CORS: deliberately NOT configured here. Each downstream service
+# (user/product/chat/call) already sets its own CORS headers, and the gateway
+# simply forwards those responses through unchanged. Adding a second CORS
+# layer here would make the browser see two Access-Control-Allow-Origin
+# headers on the same response and reject it outright. If you remove CORS
+# from the individual services later, add it here instead - never both.
+
+server:
+  port: 8080
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
